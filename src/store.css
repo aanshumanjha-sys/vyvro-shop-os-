@@ -49,3 +49,12 @@
 .st-steps { margin: 16px 32px; line-height: 2.2; color: #999; }
 .st-steps li.on { color: #067647; font-weight: 700; }
 .st-sheet:has(.st-form) { z-index: 7; }
+
+.st .st-cartbar { position: sticky; bottom: 10px; z-index: 3; display: block; width: calc(100% - 32px); margin: 16px 16px 0; padding: 14px; border: 0; border-radius: 99px; background: var(--brand); color: #fff; font-weight: 700; }
+.st-line { display: flex; gap: 12px; margin: 0 16px 12px; padding: 10px; background: #fff; border: 1px solid #ece5d8; border-radius: 14px; }
+.st-line img { width: 72px; height: 96px; object-fit: cover; border-radius: 8px; }
+.st-line > div { flex: 1; min-width: 0; }
+.st .st-line button { margin: 6px 8px 0 0; padding: 6px 14px; border-radius: 99px; border: 1px solid var(--gold); background: #fff; color: var(--brand); }
+.st .st-line button:disabled { opacity: .4; }
+.st-line strong { margin-right: 8px; }
+.st .st-form > .st-buy { display: block; width: calc(100% - 32px); border: 0; }

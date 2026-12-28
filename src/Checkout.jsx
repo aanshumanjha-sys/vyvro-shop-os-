@@ -4,7 +4,10 @@ import { supabase } from './supabase'
 
 const STEPS = [['naya', 'Order mila'], ['accept', 'Accept hua'], ['packed', 'Pack ho gaya'], ['shipped', 'Courier ko diya'], ['delivered', 'Pahunch gaya']]
 
-export function Checkout({ store, item, qty, onClose }) {
+export function Checkout({ store, lines: startLines, onPlaced, onClose }) {
+  // Checkout khulte hi list pakki; order ke baad cart khali ho tab bhi yeh dikhe
+  const [lines] = useState(startLines)
+  const summary = lines.map((l) => `${l.item.name} × ${l.qty}`).join('\n')
   const [info, setInfo] = useState(null)
   const [qr, setQr] = useState('')
   const [order, setOrder] = useState(null)
@@ -12,7 +15,7 @@ export function Checkout({ store, item, qty, onClose }) {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
 
-  const total = order?.total ?? item.price * qty + Number(store.delivery_charge || 0)
+  const total = order?.total ?? lines.reduce((n, l) => n + l.item.price * l.qty, 0) + Number(store.delivery_charge || 0)
   const advance = order?.advance ?? Math.ceil(Math.round(total * 100) * (store.advance_percent ?? 50) / 10000)
   const upi = `upi://pay?pa=${encodeURIComponent(store.upi_id || '')}&pn=${encodeURIComponent(store.name)}&am=${advance}&cu=INR`
 
@@ -25,7 +28,7 @@ export function Checkout({ store, item, qty, onClose }) {
     setError('')
     let current = order
     if (!current) {
-      const { data, error } = await supabase.rpc('place_order', { p_store: store.id, p_customer: info, p_items: [{ id: item.id, qty }] })
+      const { data, error } = await supabase.rpc('place_order', { p_store: store.id, p_customer: info, p_items: lines.map((l) => ({ id: l.item.id, qty: l.qty })) })
       if (error) { setBusy(false); return setError(error.message) }
       current = data
       setOrder(data)
@@ -37,6 +40,7 @@ export function Checkout({ store, item, qty, onClose }) {
     try { localStorage.setItem('last-order', JSON.stringify({ no: current.order_no, phone: info.phone })) } catch {}
     setBusy(false)
     setDone(true)
+    onPlaced?.()
   }
 
   const wa = (store.whatsapp || '').replace(/\D/g, '')
@@ -46,11 +50,12 @@ export function Checkout({ store, item, qty, onClose }) {
     <div className="st-sheet"><div className="st-detail st-form">
       {!done && <button className="st-back" onClick={onClose}>← Wapas</button>}
       <h2>{done ? 'Order ho gaya! 🎉' : info ? 'Advance payment' : 'Delivery ka pata'}</h2>
-      <p className="st-note">{item.name} × {qty}<br /><strong>Total ₹{total}</strong> · Advance ₹{advance} · Baaki ₹{total - advance}</p>
+      <p className="st-note" style={{ whiteSpace: 'pre-line' }}>{summary}</p>
+      <p className="st-note"><strong>Total ₹{total}</strong> · Advance ₹{advance} · Baaki ₹{total - advance}</p>
       {!store.upi_id && advance > 0 ? <p className="st-out">Online order abhi chalu nahi hai.</p> : done ? (
         <>
-          <p className="st-note">Order number: <strong>{order.order_no}</strong><br />Ise likh lijiye. Dukaan payment jaanch kar order accept karegi.</p>
-          {wa && <a className="st-buy" href={`https://wa.me/91${wa.slice(-10)}?text=${encodeURIComponent(`Naya order ${order.order_no}\n${item.name} × ${qty}\nTotal ₹${total}, advance ₹${advance}`)}`}>Dukaan ko WhatsApp par batayein</a>}
+          <p className="st-note">Order number: <strong>{order.order_no}</strong><br />Ise likh lijiye. {advance > 0 ? 'Dukaan payment jaanch kar order accept karegi.' : 'Paisa delivery par dena hai.'}</p>
+          {wa && <a className="st-buy" href={`https://wa.me/91${wa.slice(-10)}?text=${encodeURIComponent(`Naya order ${order.order_no}\n${summary}\nTotal ₹${total}, advance ₹${advance}`)}`}>Dukaan ko WhatsApp par batayein</a>}
           <button className="st-back" onClick={onClose}>Dukaan par wapas</button>
         </>
       ) : !info ? (
