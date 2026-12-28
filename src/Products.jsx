@@ -25,12 +25,14 @@ async function shrink(file) {
   return blob
 }
 
-export default function Products({ storeId }) {
+export default function Products({ storeId, withOrders = true }) {
   const [items, setItems] = useState(null)
   const [editing, setEditing] = useState(null)
   const [message, setMessage] = useState(null)
   const [busy, setBusy] = useState(false)
   const [formNo, setFormNo] = useState(0)
+  const [adding, setAdding] = useState(false)
+  const [search, setSearch] = useState('')
 
   const fail = (text) => setMessage({ bad: true, text })
   const costOf = (p) => [p?.product_costs].flat()[0]?.cost ?? ''
@@ -84,6 +86,7 @@ export default function Products({ storeId }) {
         ? { bad: true, text: 'Product save hua, kharid daam nahi: ' + result.error.message }
         : { bad: false, text: 'Product save ho gaya' })
       setEditing(null)
+      setAdding(false)
       setFormNo((n) => n + 1)
       await load()
     } catch (err) {
@@ -106,9 +109,11 @@ export default function Products({ storeId }) {
   const v = editing ?? {}
   return (
     <>
-    <Orders storeId={storeId} />
+    {withOrders && <Orders storeId={storeId} />}
     <div className="card">
-      <form key={editing?.id ?? formNo} onSubmit={save}>
+      {!(adding || editing) && <button onClick={() => { setAdding(true); setMessage(null) }}>+ Naya product</button>}
+      {!(adding || editing) && message && <p className={message.bad ? 'error' : 'ok'}>{message.text}</p>}
+      {(adding || editing) && <form key={editing?.id ?? formNo} onSubmit={save}>
         <h2>{editing ? 'Product badlein' : 'Naya product'}</h2>
         <label>Naam<input name="name" required minLength={2} maxLength={120} defaultValue={v.name} /></label>
         <label>Photo<input name="photo" type="file" accept="image/*" /></label>
@@ -121,11 +126,12 @@ export default function Products({ storeId }) {
         <label className="check"><input name="is_active" type="checkbox" defaultChecked={v.is_active ?? true} />Dukaan par dikhayein</label>
         {message && <p className={message.bad ? 'error' : 'ok'}>{message.text}</p>}
         <button disabled={busy}>{busy ? 'Save ho raha hai...' : 'Save product'}</button>
-        {editing && <button type="button" className="secondary" onClick={() => setEditing(null)}>Cancel</button>}
-      </form>
+        <button type="button" className="secondary" onClick={() => { setEditing(null); setAdding(false) }}>Cancel</button>
+      </form>}
       <h3>Saare products {items && `(${items.length})`}</h3>
-      {items?.map((p) => <ProductRow key={p.id} p={p} busy={busy}
-        onEdit={() => { setEditing(p); setMessage({ bad: false, text: p.name + ' upar form mein khul gaya' }) }}
+      <input type="search" placeholder="Product dhoondein" value={search} onChange={(e) => setSearch(e.target.value)} />
+      {items?.filter((p) => p.name.toLowerCase().includes(search.trim().toLowerCase())).map((p) => <ProductRow key={p.id} p={p} busy={busy}
+        onEdit={() => { setEditing(p); setMessage(null); scrollTo(0, 0) }}
         onRemove={() => remove(p)} />)}
     </div>
     </>
