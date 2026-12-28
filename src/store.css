@@ -48,3 +48,4 @@
 .st-qr { display: block; margin: 0 auto; width: 240px; }
 .st-steps { margin: 16px 32px; line-height: 2.2; color: #999; }
 .st-steps li.on { color: #067647; font-weight: 700; }
+.st-sheet:has(.st-form) { z-index: 7; }
