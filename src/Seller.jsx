@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { supabase } from './supabase'
+import Products from './Products.jsx'
 
 const FIELDS = [
   ['name', 'Dukaan ka naam'],
@@ -46,7 +47,8 @@ export default function Seller({ userId }) {
       {!stores && !message && <p>Loading...</p>}
       {stores?.length === 0 && <p>Aapke account se koi dukaan judi nahi hai. Vyvro se contact karein.</p>}
       {stores?.map((s) => (
-        <form className="card" key={s.id} onSubmit={(e) => save(e, s.id)}>
+        <div key={s.id}>
+        <form className="card" onSubmit={(e) => save(e, s.id)}>
           <a href={`/store/${s.slug}`}>Apni dukaan dekhein: /store/{s.slug}</a>
           {FIELDS.map(([key, label]) => (
             <label key={key}>{label}
@@ -55,6 +57,8 @@ export default function Seller({ userId }) {
           ))}
           <button>Save</button>
         </form>
+        {s.is_active && <Products storeId={s.id} />}
+        </div>
       ))}
       <form className="card" onSubmit={changePassword}>
         <h2>Password badlein</h2>

@@ -1,9 +1,11 @@
 import { useEffect, useState } from 'react'
 import { supabase } from './supabase'
+import Products from './Products.jsx'
 
 export default function Admin() {
   const [stores, setStores] = useState(null)
   const [message, setMessage] = useState(null)
+  const [openId, setOpenId] = useState(null)
 
   async function load() {
     const { data, error } = await supabase.from('stores').select('*').order('created_at')
@@ -52,6 +54,10 @@ export default function Admin() {
         <section className="card" key={s.id}>
           <h3>{s.name} {!s.is_active && <span className="badge">Band</span>}</h3>
           <a href={`/store/${s.slug}`}>/store/{s.slug}</a>
+          <button onClick={() => setOpenId(openId === s.id ? null : s.id)}>
+            {openId === s.id ? 'Products band karein' : 'Products sambhalein'}
+          </button>
+          {openId === s.id && <Products storeId={s.id} />}
           <form onSubmit={(e) => assign(e, s.id)}>
             <label>Owner ka email<input name="email" type="email" required /></label>
             <button>Owner jodein</button>
