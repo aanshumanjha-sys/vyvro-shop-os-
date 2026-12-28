@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { supabase } from './supabase'
 import './products.css'
+import Orders from './Orders.jsx'
 
 const bucket = () => supabase.storage.from('product-images')
 const pathOf = (url) => url?.split('/product-images/')[1]
@@ -104,6 +105,8 @@ export default function Products({ storeId }) {
 
   const v = editing ?? {}
   return (
+    <>
+    <Orders storeId={storeId} />
     <div className="card">
       <form key={editing?.id ?? formNo} onSubmit={save}>
         <h2>{editing ? 'Product badlein' : 'Naya product'}</h2>
@@ -125,6 +128,7 @@ export default function Products({ storeId }) {
         onEdit={() => { setEditing(p); setMessage({ bad: false, text: p.name + ' upar form mein khul gaya' }) }}
         onRemove={() => remove(p)} />)}
     </div>
+    </>
   )
 }
 

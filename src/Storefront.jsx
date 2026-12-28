@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { supabase } from './supabase'
 import './store.css'
+import { Checkout, Track } from './Checkout.jsx'
 import logo from './logo.jpg'
 import poster1 from './poster1.jpg'
 import poster2 from './poster2.jpg'
@@ -40,6 +41,9 @@ export default function Storefront({ slug }) {
   const [slide, setSlide] = useState(0)
   const [openId, setOpenId] = useState(() => location.hash.slice(3))
   const opened = useRef(false)
+  const [qty, setQty] = useState(1)
+  const [buying, setBuying] = useState(null)
+  const [tracking, setTracking] = useState(false)
   const brand = BRANDS[slug]
 
   useEffect(() => {
@@ -88,7 +92,7 @@ export default function Storefront({ slug }) {
       <header className="st-head">
         {brand && <img src={brand.logo} alt="" />}
         <div><h1>{store.name}</h1>{store.tagline && <small>{store.tagline}</small>}</div>
-        {wa && <a href={wa}>WhatsApp</a>}
+        <button onClick={() => setTracking(true)}>Mera Order</button>
       </header>
 
       {brand && (
@@ -112,6 +116,9 @@ export default function Storefront({ slug }) {
         {store.phone && <p>Phone: <a href={`tel:${store.phone}`}>{store.phone}</a></p>}
       </footer>
 
+      {buying && <Checkout store={store} {...buying} onClose={() => setBuying(null)} />}
+      {tracking && <Track onClose={() => setTracking(false)} />}
+
       {item && (
         <div className="st-sheet" role="dialog" aria-modal="true" aria-label={item.name}>
           <div className="st-detail" key={item.id}>
@@ -123,7 +130,14 @@ export default function Storefront({ slug }) {
             {item.stock === 0 && <p className="st-out">Stock khatam</p>}
             {related.length > 0 && <><h2>Aapko yeh bhi pasand aayega</h2><div className="st-strip">{related.map((p) => <Card key={p.id} p={p} open={(id) => location.replace('#p-' + id)} />)}</div></>}
           </div>
-          {wa && item.stock > 0 && <a className="st-buy" href={`${wa}?text=${encodeURIComponent(`Mujhe yeh order karna hai: ${item.name} (₹${item.price})\n${location.href}`)}`}>WhatsApp par order karein</a>}
+          {item.stock > 0 && (
+            <div className="st-bar">
+              <button aria-label="Kam" onClick={() => setQty(Math.max(1, qty - 1))}>−</button>
+              <strong>{Math.min(qty, item.stock)}</strong>
+              <button aria-label="Zyada" onClick={() => setQty(Math.min(10, item.stock, qty + 1))}>+</button>
+              <button className="st-buy" onClick={() => setBuying({ item, qty: Math.min(qty, item.stock) })}>Buy Now · ₹{item.price * Math.min(qty, item.stock)}</button>
+            </div>
+          )}
         </div>
       )}
     </div>
