@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { supabase } from './supabase'
+import { supabase, payAmount } from './supabase'
 import './panel.css'
 
 const NEXT = { naya: ['accept', 'Accept Order'], accept: ['packed', 'Mark Packed'], packed: ['shipped', 'Mark Shipped'], shipped: ['delivered', 'Mark Delivered'] }
@@ -70,7 +70,7 @@ export function OrderCard({ o, change }) {
       <ul>{o.order_items.map((i, n) => <li key={n}>{i.name} × {i.qty}</li>)}</ul>
       <p className={due ? 'pn-pay due' : 'pn-pay'}>
         {Number(o.advance) === 0 ? 'Cash on Delivery: ' + money(o.total)
-          : due ? `Payment pending: ${money(o.advance)} · check your bank app${o.utr ? ' · UTR ' + o.utr : ''}`
+          : due ? `Find exactly ₹${payAmount(o.advance, o.phone)} in your bank app${o.utr ? ' · UTR ' + o.utr : ''}`
           : `Paid ${money(o.advance)} · due on delivery ${money(o.total - o.advance)}`}
       </p>
       <div className="pn-actions">

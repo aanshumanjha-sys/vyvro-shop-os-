@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import QRCode from 'qrcode'
-import { supabase } from './supabase'
+import { supabase, payAmount } from './supabase'
 
 const STEPS = [['naya', 'Order Placed'], ['accept', 'Confirmed'], ['packed', 'Packed'], ['shipped', 'Shipped'], ['delivered', 'Delivered']]
 
@@ -43,7 +43,8 @@ export function Checkout({ store, lines: startLines, onPlaced, onClose }) {
 
   const total = order?.total ?? lines.reduce((n, l) => n + l.item.price * l.qty, 0) + Number(store.delivery_charge || 0)
   const advance = order?.advance ?? Math.ceil(Math.round(total * 100) * (store.advance_percent ?? 50) / 10000)
-  const upi = `upi://pay?pa=${encodeURIComponent(store.upi_id || '')}&pn=${encodeURIComponent(store.name)}&am=${advance}&cu=INR`
+  const pay = info && advance > 0 ? payAmount(advance, info.phone) : ''
+  const upi = `upi://pay?pa=${encodeURIComponent(store.upi_id || '')}&pn=${encodeURIComponent(store.name)}&am=${pay}&cu=INR`
 
   useEffect(() => { if (info && advance > 0) QRCode.toDataURL(upi, { width: 240 }).then(setQr) }, [info, upi])
 
@@ -72,7 +73,7 @@ export function Checkout({ store, lines: startLines, onPlaced, onClose }) {
       {!store.upi_id && advance > 0 ? <p className="st-out">Online ordering is not available yet.</p> : done ? (
         <>
           <p className="st-note">Order ID: <strong>{order.order_no}</strong><br />{advance > 0 ? <><strong>Now send your payment screenshot on WhatsApp.</strong><br />Tap the button below, then attach the screenshot with 📎.</> : 'Pay in cash on delivery.'}</p>
-          {wa && <a className="st-buy" href={`https://wa.me/91${wa.slice(-10)}?text=${encodeURIComponent(`Order ${order.order_no}\n${info.name}\n${summary}\nTotal ₹${total}, advance ₹${advance}${advance > 0 ? '\nSending my payment screenshot' : ''}`)}`}>{advance > 0 ? 'Send Screenshot on WhatsApp' : 'Message Store on WhatsApp'}</a>}
+          {wa && <a className="st-buy" href={`https://wa.me/91${wa.slice(-10)}?text=${encodeURIComponent(`Order ${order.order_no}\n${info.name}\n${summary}\nTotal ₹${total}, advance ₹${advance}${advance > 0 ? `\nAmount paid: ₹${pay}` : ''}${advance > 0 ? '\nSending my payment screenshot' : ''}`)}`}>{advance > 0 ? 'Send Screenshot on WhatsApp' : 'Message Store on WhatsApp'}</a>}
           <button className="st-back" onClick={leave}>Continue Shopping</button>
         </>
       ) : !info ? (
@@ -88,7 +89,7 @@ export function Checkout({ store, lines: startLines, onPlaced, onClose }) {
       ) : (
         <form onSubmit={place}>
           {advance > 0 && <>
-            <p className="st-note"><strong>Pay ₹{advance} to confirm</strong><br />Scan the QR or copy the UPI ID.</p>
+            <p className="st-note"><strong>Pay exactly ₹{pay} to confirm</strong><br />Includes ₹{(pay - advance).toFixed(2)} to identify your payment. Scan the QR or copy the UPI ID.</p>
             {qr && <img className="st-qr" src={qr} alt="UPI QR" />}
             <p className="st-note">UPI ID: <strong>{store.upi_id}</strong></p>
             <button type="button" className="st-back" onClick={() => navigator.clipboard?.writeText(store.upi_id).then(() => setCopied(true))}>{copied ? 'Copied ✓' : 'Copy UPI ID'}</button>
