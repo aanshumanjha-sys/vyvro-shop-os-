@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { supabase } from './supabase'
+import { supabase, area } from './supabase'
 
 export default function Login() {
   const [error, setError] = useState('')
@@ -15,18 +15,18 @@ export default function Login() {
       password: form.get('password'),
     })
     setBusy(false)
-    if (error) setError('Login nahi hua: ' + error.message)
+    if (error) setError('Login failed: ' + error.message)
   }
 
   return (
     <main>
-      <h1>VYVRO SHOP OS</h1>
+      <h1>{area === 'admin' ? 'VYVRO Admin Login' : 'Seller Center Login'}</h1>
       <form className="card" onSubmit={submit}>
         <label>Email<input name="email" type="email" required autoComplete="email" /></label>
         <label>Password<input name="password" type="password" required autoComplete="current-password" /></label>
         {error && <p className="error">{error}</p>}
-        <button disabled={busy}>{busy ? 'Ruko...' : 'Login'}</button>
-        <small>Naya account chahiye? Vyvro Media Agency se contact karein.</small>
+        <button disabled={busy}>{busy ? 'Please wait...' : 'Login'}</button>
+        <small>Need an account? Contact Vyvro Media Agency.</small>
       </form>
     </main>
   )

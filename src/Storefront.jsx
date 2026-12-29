@@ -23,12 +23,12 @@ function Card({ p, open }) {
   return (
     <button className="st-card" onClick={() => open(p.id)}>
       <span className="st-photo">
-        {p.image_url ? <img src={p.image_url} alt="" loading="lazy" /> : 'Photo nahi'}
+        {p.image_url ? <img src={p.image_url} alt="" loading="lazy" /> : 'No photo'}
         {off(p) > 0 && <i>-{off(p)}%</i>}
       </span>
       <span className="st-name">{p.name}</span>
       <Price p={p} />
-      {p.stock === 0 && <span className="st-out">Stock khatam</span>}
+      {p.stock === 0 && <span className="st-out">Out of Stock</span>}
     </button>
   )
 }
@@ -37,7 +37,7 @@ export default function Storefront({ slug }) {
   const [store, setStore] = useState(undefined)
   const [items, setItems] = useState(null)
   const [failed, setFailed] = useState(false)
-  const [cat, setCat] = useState('Sab')
+  const [cat, setCat] = useState('All')
   const [slide, setSlide] = useState(0)
   const [openId, setOpenId] = useState(() => location.hash.slice(3))
   const opened = useRef(false)
@@ -77,14 +77,14 @@ export default function Storefront({ slug }) {
     try { localStorage.setItem('cart-' + slug, JSON.stringify(cart)) } catch {}
   }, [cart, slug])
 
-  if (failed) return <main><p className="error">Dukaan load nahi hui. Page dobara kholein.</p></main>
+  if (failed) return <main><p className="error">Could not load the store. Please refresh.</p></main>
   if (store === undefined) return <main><p>Loading...</p></main>
-  if (!store) return <main><h1>Dukaan nahi mili</h1></main>
+  if (!store) return <main><h1>Store not found</h1></main>
 
   const wa = waLink(store.whatsapp)
   const all = items ?? []
-  const cats = ['Sab', ...new Set(all.map((p) => p.category).filter(Boolean))]
-  const shown = cat === 'Sab' ? all : all.filter((p) => p.category === cat)
+  const cats = ['All', ...new Set(all.map((p) => p.category).filter(Boolean))]
+  const shown = cat === 'All' ? all : all.filter((p) => p.category === cat)
   const deals = [...all].filter((p) => off(p) > 0 && p.stock > 0).sort((a, b) => off(b) - off(a)).slice(0, 6)
   const item = all.find((p) => p.id === openId)
   const related = item ? all.filter((p) => p.id !== item.id && p.category === item.category).slice(0, 6) : []
@@ -103,7 +103,7 @@ export default function Storefront({ slug }) {
     return next
   })
   function addToCart(p, n) {
-    if (!(p.id in cart) && lines.length >= 20) return alert('Cart mein 20 se zyada product nahi aa sakte')
+    if (!(p.id in cart) && lines.length >= 20) return alert('You can add up to 20 products')
     setLine(p.id, Math.min((cart[p.id] || 0) + n, p.stock, 10))
   }
 
@@ -118,7 +118,7 @@ export default function Storefront({ slug }) {
       <header className="st-head">
         {brand && <img src={brand.logo} alt="" />}
         <div><h1>{store.name}</h1>{store.tagline && <small>{store.tagline}</small>}</div>
-        <button onClick={() => setTracking(true)}>Mera Order</button>
+        <button onClick={() => setTracking(true)}>Track Order</button>
         <button onClick={() => setCartOpen(true)}>Cart{count > 0 && ` (${count})`}</button>
       </header>
 
@@ -131,10 +131,10 @@ export default function Storefront({ slug }) {
 
       {deals.length > 0 && <><h2>Top Discounts</h2><div className="st-strip">{deals.map((p) => <Card key={p.id} p={p} open={open} />)}</div></>}
 
-      <h2 id="shop">Hamara Collection</h2>
+      <h2 id="shop">Our Collection</h2>
       <nav className="st-cats">{cats.map((c) => <button key={c} className={c === cat ? 'on' : ''} onClick={() => setCat(c)}>{c}</button>)}</nav>
       {items === null && <p className="st-note">Loading...</p>}
-      {items?.length === 0 && <p className="st-note">Products jald aa rahe hain.</p>}
+      {items?.length === 0 && <p className="st-note">Products coming soon.</p>}
       <div className="st-grid">{shown.map((p) => <Card key={p.id} p={p} open={open} />)}</div>
 
       <footer>
@@ -143,29 +143,29 @@ export default function Storefront({ slug }) {
         {store.phone && <p>Phone: <a href={`tel:${store.phone}`}>{store.phone}</a></p>}
       </footer>
 
-      {count > 0 && <button className="st-cartbar" onClick={() => setCartOpen(true)}>Cart dekhein · {count} · ₹{sum}</button>}
+      {count > 0 && <button className="st-cartbar" onClick={() => setCartOpen(true)}>View Cart · {count} · ₹{sum}</button>}
 
       {cartOpen && (
         <div className="st-sheet" role="dialog" aria-modal="true" aria-label="Cart"><div className="st-detail st-form">
-          <button className="st-back" onClick={() => setCartOpen(false)}>← Wapas</button>
-          <h2>Aapka Cart</h2>
-          {lines.length === 0 && <p className="st-note">Cart khali hai.</p>}
+          <button className="st-back" onClick={() => setCartOpen(false)}>← Back</button>
+          <h2>Your Cart</h2>
+          {lines.length === 0 && <p className="st-note">Your cart is empty.</p>}
           {lines.map(({ item: p, qty: n }) => (
             <div className="st-line" key={p.id}>
               {p.image_url && <img src={p.image_url} alt="" />}
               <div>
                 <span className="st-name">{p.name}</span>
                 <p className="st-price">₹{p.price} × {n} = <strong>₹{p.price * n}</strong></p>
-                <button aria-label="Kam" onClick={() => setLine(p.id, n - 1)}>−</button>
+                <button aria-label="Decrease" onClick={() => setLine(p.id, n - 1)}>−</button>
                 <strong>{n}</strong>
-                <button aria-label="Zyada" disabled={n >= Math.min(p.stock, 10)} onClick={() => setLine(p.id, n + 1)}>+</button>
-                <button onClick={() => setLine(p.id, 0)}>Hatayein</button>
+                <button aria-label="Increase" disabled={n >= Math.min(p.stock, 10)} onClick={() => setLine(p.id, n + 1)}>+</button>
+                <button onClick={() => setLine(p.id, 0)}>Remove</button>
               </div>
             </div>
           ))}
           {lines.length > 0 && <>
-            <p className="st-note">Saaman ₹{sum}<br />Delivery ₹{Number(store.delivery_charge || 0)}<br /><strong>Total ₹{sum + Number(store.delivery_charge || 0)}</strong></p>
-            <button className="st-buy" onClick={() => { setCartOpen(false); setBuying({ lines, fromCart: true }) }}>Order karein</button>
+            <p className="st-note">Subtotal ₹{sum}<br />Delivery ₹{Number(store.delivery_charge || 0)}<br /><strong>Total ₹{sum + Number(store.delivery_charge || 0)}</strong></p>
+            <button className="st-buy" onClick={() => { setCartOpen(false); setBuying({ lines, fromCart: true }) }}>Proceed to Checkout</button>
           </>}
         </div></div>
       )}
@@ -176,22 +176,22 @@ export default function Storefront({ slug }) {
       {item && (
         <div className="st-sheet" role="dialog" aria-modal="true" aria-label={item.name}>
           <div className="st-detail" key={item.id}>
-            <button className="st-back" onClick={close}>← Wapas</button>
+            <button className="st-back" onClick={close}>← Back</button>
             {item.image_url && <img src={item.image_url} alt={item.name} />}
             <h2>{item.name}</h2>
             <Price p={item} />
             {item.description && <p className="st-note">{item.description}</p>}
-            {item.stock === 0 && <p className="st-out">Stock khatam</p>}
-            {related.length > 0 && <><h2>Aapko yeh bhi pasand aayega</h2><div className="st-strip">{related.map((p) => <Card key={p.id} p={p} open={(id) => location.replace('#p-' + id)} />)}</div></>}
+            {item.stock === 0 && <p className="st-out">Out of Stock</p>}
+            {related.length > 0 && <><h2>You may also like</h2><div className="st-strip">{related.map((p) => <Card key={p.id} p={p} open={(id) => location.replace('#p-' + id)} />)}</div></>}
           </div>
-          {count > 0 && <button className="st-back" onClick={() => setCartOpen(true)}>Cart dekhein ({count}) · ₹{sum}</button>}
+          {count > 0 && <button className="st-back" onClick={() => setCartOpen(true)}>View Cart ({count}) · ₹{sum}</button>}
           {item.stock > 0 && (
             <div className="st-bar">
-              <button aria-label="Kam" onClick={() => setQty(Math.max(1, qty - 1))}>−</button>
+              <button aria-label="Decrease" onClick={() => setQty(Math.max(1, qty - 1))}>−</button>
               <strong>{Math.min(qty, item.stock)}</strong>
-              <button aria-label="Zyada" onClick={() => setQty(Math.min(10, item.stock, qty + 1))}>+</button>
-              <button onClick={() => addToCart(item, Math.min(qty, item.stock))}>+ Cart</button>
-              <button className="st-buy" onClick={() => setBuying({ lines: [{ item, qty: Math.min(qty, item.stock) }] })}>Buy Now · ₹{item.price * Math.min(qty, item.stock)}</button>
+              <button aria-label="Increase" onClick={() => setQty(Math.min(10, item.stock, qty + 1))}>+</button>
+              <button onClick={() => addToCart(item, Math.min(qty, item.stock))}>Add to Cart</button>
+              <button className="st-buy" onClick={() => setBuying({ lines: [{ item, qty: Math.min(qty, item.stock) }] })}>Buy Now</button>
             </div>
           )}
         </div>

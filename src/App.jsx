@@ -1,12 +1,12 @@
 import { useEffect, useState } from 'react'
-import { supabase } from './supabase'
+import { supabase, area } from './supabase'
 import Login from './Login.jsx'
 import Admin from './Admin.jsx'
 import Seller from './Seller.jsx'
 import Storefront from './Storefront.jsx'
 
 export default function App() {
-  if (!supabase) return <main><p className="error">Supabase ki URL aur key set nahi hai.</p></main>
+  if (!supabase) return <main><p className="error">Supabase URL and key are not set.</p></main>
   const match = window.location.pathname.match(/^\/store\/([a-z0-9-]+)\/?$/)
   return match ? <Storefront slug={match[1]} /> : <Panel />
 }
@@ -37,13 +37,15 @@ function Panel() {
   return (
     <main>
       <header>
-        <strong>VYVRO SHOP OS</strong>
+        <strong>{area === 'admin' ? 'VYVRO Admin' : 'VYVRO Seller Center'}</strong>
         <button className="secondary" onClick={() => supabase.auth.signOut()}>Logout</button>
       </header>
       {error && <p className="error">{error}</p>}
       {!error && isAdmin === undefined && <p>Loading...</p>}
-      {isAdmin === true && <Admin />}
-      {isAdmin === false && <Seller userId={userId} />}
+      {area === 'admin' && isAdmin === true && <Admin />}
+      {area === 'seller' && isAdmin === false && <Seller userId={userId} />}
+      {area === 'admin' && isAdmin === false && <p className="error">This account does not have admin access. Please log out. Sellers sign in at <a href="/owner">Seller Login</a>.</p>}
+      {area === 'seller' && isAdmin === true && <p className="error">This is an admin account. Please log out, or go to <a href="/admin">Admin Login</a>.</p>}
     </main>
   )
 }

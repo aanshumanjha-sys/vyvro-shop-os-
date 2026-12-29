@@ -57,7 +57,7 @@ export default function Products({ storeId, withOrders = true }) {
       description: f.get('description').trim(),
       is_active: f.has('is_active'),
     }
-    if (row.mrp !== null && row.mrp < row.price) return fail('Purana daam, bechne ke daam se kam nahi ho sakta')
+    if (row.mrp !== null && row.mrp < row.price) return fail('MRP cannot be lower than the selling price')
     setBusy(true)
     setMessage(null)
     let newPath
@@ -83,15 +83,15 @@ export default function Products({ storeId, withOrders = true }) {
         ? await supabase.from('product_costs').upsert({ product_id: data.id, store_id: storeId, cost: Number(cost) })
         : await supabase.from('product_costs').delete().eq('product_id', data.id)
       setMessage(result.error
-        ? { bad: true, text: 'Product save hua, kharid daam nahi: ' + result.error.message }
-        : { bad: false, text: 'Product save ho gaya' })
+        ? { bad: true, text: 'Product saved, but cost price was not: ' + result.error.message }
+        : { bad: false, text: 'Product saved' })
       setEditing(null)
       setAdding(false)
       setFormNo((n) => n + 1)
       await load()
     } catch (err) {
       if (newPath) await bucket().remove([newPath])
-      fail('Save nahi hua: ' + err.message)
+      fail('Not saved: ' + err.message)
     } finally {
       setBusy(false)
     }
@@ -99,10 +99,10 @@ export default function Products({ storeId, withOrders = true }) {
 
   async function remove(p) {
     const { data, error } = await supabase.from('products').delete().eq('id', p.id).select()
-    if (error || !data.length) return fail(error?.message ?? 'Delete nahi hua')
+    if (error || !data.length) return fail(error?.message ?? 'Delete failed')
     if (p.image_url) await bucket().remove([pathOf(p.image_url)])
     if (editing?.id === p.id) setEditing(null)
-    setMessage({ bad: false, text: 'Product hata diya' })
+    setMessage({ bad: false, text: 'Product deleted' })
     load()
   }
 
@@ -111,25 +111,25 @@ export default function Products({ storeId, withOrders = true }) {
     <>
     {withOrders && <Orders storeId={storeId} />}
     <div className="card">
-      {!(adding || editing) && <button onClick={() => { setAdding(true); setMessage(null) }}>+ Naya product</button>}
+      {!(adding || editing) && <button onClick={() => { setAdding(true); setMessage(null) }}>+ Add Product</button>}
       {!(adding || editing) && message && <p className={message.bad ? 'error' : 'ok'}>{message.text}</p>}
       {(adding || editing) && <form key={editing?.id ?? formNo} onSubmit={save}>
-        <h2>{editing ? 'Product badlein' : 'Naya product'}</h2>
-        <label>Naam<input name="name" required minLength={2} maxLength={120} defaultValue={v.name} /></label>
+        <h2>{editing ? 'Edit Product' : 'Add Product'}</h2>
+        <label>Product Name<input name="name" required minLength={2} maxLength={120} defaultValue={v.name} /></label>
         <label>Photo<input name="photo" type="file" accept="image/*" /></label>
-        <label>Bechne ka daam (₹)<input name="price" type="number" min="0" step="0.01" required defaultValue={v.price} /></label>
-        <label>Purana daam / MRP (discount dikhane ke liye)<input name="mrp" type="number" min="0" step="0.01" defaultValue={v.mrp ?? ''} /></label>
+        <label>Selling Price (₹)<input name="price" type="number" min="0" step="0.01" required defaultValue={v.price} /></label>
+        <label>MRP (to show discount)<input name="mrp" type="number" min="0" step="0.01" defaultValue={v.mrp ?? ''} /></label>
         <label>Stock<input name="stock" type="number" min="0" step="1" required defaultValue={v.stock ?? 1} /></label>
         <label>Category<input name="category" defaultValue={v.category} /></label>
-        <label>Jaankari<textarea name="description" rows="3" defaultValue={v.description} /></label>
-        <label>Kharid daam (sirf aapko dikhega)<input name="cost" type="number" min="0" step="0.01" defaultValue={costOf(editing)} /></label>
-        <label className="check"><input name="is_active" type="checkbox" defaultChecked={v.is_active ?? true} />Dukaan par dikhayein</label>
+        <label>Description<textarea name="description" rows="3" defaultValue={v.description} /></label>
+        <label>Cost Price (only you can see this)<input name="cost" type="number" min="0" step="0.01" defaultValue={costOf(editing)} /></label>
+        <label className="check"><input name="is_active" type="checkbox" defaultChecked={v.is_active ?? true} />Show in store</label>
         {message && <p className={message.bad ? 'error' : 'ok'}>{message.text}</p>}
-        <button disabled={busy}>{busy ? 'Save ho raha hai...' : 'Save product'}</button>
+        <button disabled={busy}>{busy ? 'Saving...' : 'Save Product'}</button>
         <button type="button" className="secondary" onClick={() => { setEditing(null); setAdding(false) }}>Cancel</button>
       </form>}
-      <h3>Saare products {items && `(${items.length})`}</h3>
-      <input type="search" placeholder="Product dhoondein" value={search} onChange={(e) => setSearch(e.target.value)} />
+      <h3>All Products {items && `(${items.length})`}</h3>
+      <input type="search" placeholder="Search products" value={search} onChange={(e) => setSearch(e.target.value)} />
       {items?.filter((p) => p.name.toLowerCase().includes(search.trim().toLowerCase())).map((p) => <ProductRow key={p.id} p={p} busy={busy}
         onEdit={() => { setEditing(p); setMessage(null); scrollTo(0, 0) }}
         onRemove={() => remove(p)} />)}
@@ -143,9 +143,9 @@ function ProductRow({ p, busy, onEdit, onRemove }) {
   return (
     <div className="row">
       {p.image_url && <img src={p.image_url} alt="" loading="lazy" />}
-      <span>{p.name}<br /><small>₹{p.price}, stock {p.stock}{!p.is_active && ', chhupa hua'}</small></span>
+      <span>{p.name}<br /><small>₹{p.price} · Stock {p.stock}{!p.is_active && ' · Hidden'}</small></span>
       <button className="secondary" disabled={busy} onClick={onEdit}>Edit</button>
-      <button className="secondary" disabled={busy} onClick={() => (sure ? onRemove() : setSure(true))}>{sure ? 'Pakka?' : 'Hatao'}</button>
+      <button className="secondary" disabled={busy} onClick={() => (sure ? onRemove() : setSure(true))}>{sure ? 'Confirm?' : 'Delete'}</button>
     </div>
   )
 }

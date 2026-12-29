@@ -4,12 +4,12 @@ import Products from './Products.jsx'
 import { useOrders, OrderCard, OrderList, PaymentSettings, isPending, money } from './Orders.jsx'
 
 const FIELDS = [
-  ['name', 'Dukaan ka naam'],
+  ['name', 'Store Name'],
   ['tagline', 'Tagline'],
-  ['whatsapp', 'WhatsApp number'],
-  ['phone', 'Phone number'],
-  ['address', 'Pata'],
-  ['brand_color', 'Brand color'],
+  ['whatsapp', 'WhatsApp Number'],
+  ['phone', 'Phone Number'],
+  ['address', 'Store Address'],
+  ['brand_color', 'Brand Color'],
 ]
 
 export default function Seller({ userId }) {
@@ -30,27 +30,27 @@ export default function Seller({ userId }) {
     const changes = Object.fromEntries(new FormData(e.target))
     const { data, error } = await supabase.from('stores').update(changes).eq('id', id).select()
     if (error) setMessage({ bad: true, text: error.message })
-    else if (!data.length) setMessage({ bad: true, text: 'Save nahi hua. Vyvro se contact karein.' })
-    else setMessage({ bad: false, text: 'Save ho gaya' })
+    else if (!data.length) setMessage({ bad: true, text: 'Not saved. Please contact Vyvro.' })
+    else setMessage({ bad: false, text: 'Saved' })
   }
 
   async function changePassword(e) {
     e.preventDefault()
     const form = e.target
     const { error } = await supabase.auth.updateUser({ password: new FormData(form).get('password') })
-    setMessage({ bad: !!error, text: error ? error.message : 'Password badal gaya' })
+    setMessage({ bad: !!error, text: error ? error.message : 'Password changed' })
     if (!error) form.reset()
   }
 
   if (!stores) return <p className={message ? 'error' : ''}>{message?.text ?? 'Loading...'}</p>
-  if (stores.length === 0) return <p>Aapke account se koi dukaan judi nahi hai. Vyvro se contact karein.</p>
+  if (stores.length === 0) return <p>No store is linked to your account. Please contact Vyvro.</p>
   const store = stores.find((s) => s.id === storeId) ?? stores[0]
 
   const settings = (
     <>
       {message && <p className={message.bad ? 'error' : 'ok'}>{message.text}</p>}
       <form className="card" key={store.id} onSubmit={(e) => save(e, store.id)}>
-        <h2>Dukaan ki jaankari</h2>
+        <h2>Store Details</h2>
         {FIELDS.map(([key, label]) => (
           <label key={key}>{label}
             <input name={key} defaultValue={store[key]} type={key === 'brand_color' ? 'color' : 'text'} required={key === 'name'} />
@@ -60,9 +60,9 @@ export default function Seller({ userId }) {
       </form>
       {store.is_active && <PaymentSettings storeId={store.id} />}
       <form className="card" onSubmit={changePassword}>
-        <h2>Password badlein</h2>
-        <label>Naya password<input name="password" type="password" minLength={8} required autoComplete="new-password" /></label>
-        <button>Badlein</button>
+        <h2>Change Password</h2>
+        <label>New Password<input name="password" type="password" minLength={8} required autoComplete="new-password" /></label>
+        <button>Update Password</button>
       </form>
     </>
   )
@@ -76,14 +76,14 @@ export default function Seller({ userId }) {
       )}
       <div className="pn-head">
         <h1>{store.name}</h1>
-        <a href={`/store/${store.slug}`}>Dukaan dekhein</a>
+        <a href={`/store/${store.slug}`}>View Store</a>
       </div>
-      {store.is_active ? <Dashboard key={store.id} storeId={store.id} settings={settings} /> : <><p className="error">Dukaan abhi band hai. Vyvro se contact karein.</p>{settings}</>}
+      {store.is_active ? <Dashboard key={store.id} storeId={store.id} settings={settings} /> : <><p className="error">Your store is closed. Please contact Vyvro.</p>{settings}</>}
     </>
   )
 }
 
-const TABS = [['home', '🏠', 'Home'], ['orders', '📦', 'Orders'], ['products', '🛍️', 'Products'], ['settings', '⚙️', 'Settings']]
+const TABS = [['home', '🏠', 'Dashboard'], ['orders', '📦', 'Orders'], ['products', '🛍️', 'Products'], ['settings', '⚙️', 'Settings']]
 
 function Dashboard({ storeId, settings }) {
   const [tab, setTab] = useState('home')
@@ -111,23 +111,23 @@ function Dashboard({ storeId, settings }) {
         <>
           {data.message && <p className="ok">{data.message}</p>}
           <div className="pn-hero">
-            <div><small>Aaj ke order</small><strong>{data.orders ? today.length : '…'}</strong></div>
-            <div><small>Aaj ki bikri (accept hue)</small><strong>{data.orders ? money(sale) : '…'}</strong></div>
+            <div><small>Today's Orders</small><strong>{data.orders ? today.length : '…'}</strong></div>
+            <div><small>Today's Sales</small><strong>{data.orders ? money(sale) : '…'}</strong></div>
           </div>
           <div className="pn-tiles">
-            {[['naya', 'Naye order'], ['accept', 'Pack karna'], ['packed', 'Courier dena'], ['shipped', 'Raaste mein']].map(([key, label]) => (
+            {[['naya', 'New Orders'], ['accept', 'To Pack'], ['packed', 'To Ship'], ['shipped', 'In Transit']].map(([key, label]) => (
               <button key={key} className={'s-' + key} onClick={() => go('orders', key)}><strong>{count(key)}</strong>{label}</button>
             ))}
           </div>
-          <div className="pn-head"><h2>Baaki kaam ({pending.length})</h2><button className="secondary" onClick={data.load}>Refresh</button></div>
-          {data.orders && pending.length === 0 && <p className="pn-empty">Sab kaam poora hai 👍</p>}
+          <div className="pn-head"><h2>Pending Orders ({pending.length})</h2><button className="secondary" onClick={data.load}>Refresh</button></div>
+          {data.orders && pending.length === 0 && <p className="pn-empty">All caught up 👍</p>}
           {pending.slice(0, 5).map((o) => <OrderCard key={o.id} o={o} change={data.change} />)}
-          {pending.length > 5 && <button className="secondary pn-wide" onClick={() => go('orders', 'baaki')}>Saare {pending.length} dekhein</button>}
+          {pending.length > 5 && <button className="secondary pn-wide" onClick={() => go('orders', 'baaki')}>View all {pending.length}</button>}
           {low.length > 0 && (
             <div className="card">
-              <h2>Stock kam hai</h2>
+              <h2>Low Stock</h2>
               {low.map((p) => <div className="pn-top" key={p.id}><span>{p.name}</span><strong>{p.stock}</strong></div>)}
-              <button className="secondary" onClick={() => go('products')}>Stock badlein</button>
+              <button className="secondary" onClick={() => go('products')}>Update Stock</button>
             </div>
           )}
         </>
